@@ -1,0 +1,256 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+
+package "edu.hitsz.basic" {
+  abstract class AbstractFlyingObject {
+    - locationX : int
+    - locationY : int
+    - speedX : int
+    - speedY : int
+    - valid : boolean
+    + AbstractFlyingObject(x:int, y:int, speedX:int, speedY:int)
+    + forward() : void
+    + crash(other: AbstractFlyingObject) : boolean
+    + vanish() : void
+    + notValid() : boolean
+    + getImage() : java.awt.image.BufferedImage
+    + getWidth() : int
+    + getHeight() : int
+    + getLocationX() : int
+    + getLocationY() : int
+  }
+}
+
+package "edu.hitsz.bullet" {
+  abstract class BaseBullet {
+    - power : int
+    + BaseBullet(x:int, y:int, speedX:int, speedY:int, power:int)
+    + getPower() : int
+  }
+  class HeroBullet
+  class EnemyBullet
+}
+
+package "edu.hitsz.aircraft" {
+  abstract class AbstractAircraft {
+    - hp : int
+    - power : int
+    - shootNum : int
+    - shootStrategy : ShootStrategy
+    + AbstractAircraft(x:int, y:int, speedX:int, speedY:int, hp:int)
+    + decreaseHp(amount:int) : void
+    + getHp() : int
+    + setPower(power:int) : void
+    + setShootNum(n:int) : void
+    + setShootStrategy(strategy: ShootStrategy) : void
+    + shoot() : java.util.List<edu.hitsz.bullet.BaseBullet>
+  }
+
+  class HeroAircraft <<singleton>> {
+    - static instance : HeroAircraft
+    - power : int
+    - shootNum : int
+    - shootStrategy : ShootStrategy
+    - lastFireTime : long
+    + getInstance(x:int, y:int, hp:int) : HeroAircraft {static}
+    - HeroAircraft(x:int, y:int, speedX:int, speedY:int, hp:int)
+    + setPower(power:int) : void
+    + setShootNum(n:int) : void
+    + setShootStrategy(strategy: ShootStrategy) : void
+    + shoot() : java.util.List<edu.hitsz.bullet.BaseBullet>
+  }
+
+  class MobEnemy {
+    - power : int
+    + MobEnemy(x:int, y:int, speedX:int, speedY:int, hp:int)
+  }
+  class EliteEnemy {
+    - power : int
+    - shootNum : int
+    - shootStrategy : ShootStrategy
+    + EliteEnemy(x:int, y:int, speedX:int, speedY:int, hp:int)
+    + setShootStrategy(strategy: ShootStrategy) : void
+  }
+  class BossEnemy {
+    - power : int
+    - shootNum : int
+    - shootStrategy : ShootStrategy
+    + BossEnemy(x:int, y:int, speedX:int, speedY:int, hp:int)
+    + setShootStrategy(strategy: ShootStrategy) : void
+  }
+
+  interface ShootStrategy {
+    + shoot(x:int, y:int, speedX:int, speedY:int, power:int, shootNum:int, isHero:boolean)
+      : java.util.List<edu.hitsz.bullet.BaseBullet>
+  }
+  class DirectShoot
+  class FanShoot
+
+  interface EnemyFactory {
+    + createEnemy() : AbstractAircraft
+  }
+  class MobEnemyFactory
+  class EliteEnemyFactory
+}
+
+package "edu.hitsz.prop" {
+  abstract class AbstractProp {
+    + AbstractProp(x:int, y:int, speedX:int, speedY:int)
+    + apply(hero: edu.hitsz.aircraft.HeroAircraft) : void
+  }
+  class BloodProp {
+    - heal : int
+    + BloodProp(x:int, y:int)
+  }
+  class BombProp {
+    - subscribers : java.util.List<Subscriber>
+    + BombProp(x:int, y:int)
+    + addSubscriber(s: Subscriber) : void
+    + removeSubscriber(s: Subscriber) : void
+    + notifyAllSubscribers() : void
+    + apply(hero: edu.hitsz.aircraft.HeroAircraft) : void
+  }
+  class FireProp {
+    - addPower : int
+    - addShootNum : int
+    - durationMs : long
+    + FireProp(x:int, y:int, durationMs:long=10000)
+  }
+
+  interface PropFactory {
+    + createProp(x:int, y:int) : AbstractProp
+  }
+  class BloodPropFactory {
+    - healMin : int
+    - healMax : int
+    + BloodPropFactory(healMin:int, healMax:int)
+  }
+  class FirePropFactory
+  class BombPropFactory
+
+  interface Subject {
+    + addSubscriber(s: Subscriber)
+    + removeSubscriber(s: Subscriber)
+    + notifyAllSubscribers()
+  }
+  interface Subscriber {
+    + update()
+  }
+}
+
+package "edu.hitsz.application" {
+  class Game {
+    - backGroundTop : int
+    - executorService : java.util.concurrent.ScheduledExecutorService
+    - timeInterval : int
+    - heroAircraft : edu.hitsz.aircraft.HeroAircraft
+    - enemyAircrafts : java.util.List<edu.hitsz.aircraft.AbstractAircraft>
+    - heroBullets : java.util.List<edu.hitsz.bullet.BaseBullet>
+    - enemyBullets : java.util.List<edu.hitsz.bullet.BaseBullet>
+    - props : java.util.List<edu.hitsz.prop.AbstractProp>
+    - enemyMaxNumber : int
+    - score : int
+    - time : int
+    - cycleDuration : int
+    - cycleTime : int
+    - gameOverFlag : boolean
+    - eliteSpawnProb : double
+    - eliteDropProb : double
+    - fireBuffExpireAt : long
+    - HERO_BASE_SHOOT_NUM : int {static}
+    - HERO_BASE_POWER : int {static}
+    - FIRE_BUFF_DURATION_MS : long {static}
+    - bloodFactory : edu.hitsz.prop.PropFactory
+    - fireFactory : edu.hitsz.prop.PropFactory
+    - bombFactory : edu.hitsz.prop.PropFactory
+    + Game()
+    + action() : void
+    - timeCountAndNewCycleJudge() : boolean
+    - shootAction() : void
+    - bulletsMoveAction() : void
+    - propsMoveAction() : void
+    - aircraftsMoveAction() : void
+    - crashCheckAction() : void
+    - postProcessAction() : void
+    + paint(g: java.awt.Graphics) : void
+  }
+  class HeroController
+  class ImageManager {
+    {static} - CLASSNAME_IMAGE_MAP : java.util.Map<String, java.awt.image.BufferedImage>
+    {static} + BACKGROUND_IMAGE : java.awt.image.BufferedImage
+    {static} + HERO_IMAGE : java.awt.image.BufferedImage
+    {static} + MOB_ENEMY_IMAGE : java.awt.image.BufferedImage
+    {static} + ELITE_ENEMY_IMAGE : java.awt.image.BufferedImage
+    {static} + HERO_BULLET_IMAGE : java.awt.image.BufferedImage
+    {static} + ENEMY_BULLET_IMAGE : java.awt.image.BufferedImage
+    {static} + BLOOD_PROP_IMAGE : java.awt.image.BufferedImage
+    {static} + BOMB_PROP_IMAGE : java.awt.image.BufferedImage
+    {static} + FIRE_PROP_IMAGE : java.awt.image.BufferedImage
+    {static} + get(className:String) : java.awt.image.BufferedImage
+    {static} + get(obj:Object) : java.awt.image.BufferedImage
+  }
+  class Main
+}
+
+'================ 继承/实现 ================
+AbstractAircraft --|> AbstractFlyingObject
+BaseBullet --|> AbstractFlyingObject
+HeroBullet --|> BaseBullet
+EnemyBullet --|> BaseBullet
+
+HeroAircraft --|> AbstractAircraft
+MobEnemy --|> AbstractAircraft
+EliteEnemy --|> AbstractAircraft
+BossEnemy --|> AbstractAircraft
+
+AbstractProp --|> AbstractFlyingObject
+BloodProp --|> AbstractProp
+BombProp --|> AbstractProp
+FireProp --|> AbstractProp
+
+DirectShoot ..|> ShootStrategy
+FanShoot ..|> ShootStrategy
+
+MobEnemyFactory ..|> EnemyFactory
+EliteEnemyFactory ..|> EnemyFactory
+
+BloodPropFactory ..|> PropFactory
+FirePropFactory ..|> PropFactory
+BombPropFactory ..|> PropFactory
+
+' 观察者实现：敌机与敌机子弹作为订阅者；炸弹为主题
+MobEnemy ..|> Subscriber
+EliteEnemy ..|> Subscriber
+EnemyBullet ..|> Subscriber
+BombProp ..|> Subject
+
+'================ 组合/聚合（Game 管理对象列表） ================
+Game o-- HeroAircraft
+Game o-- MobEnemy
+Game o-- EliteEnemy
+Game o-- BossEnemy
+Game o-- BaseBullet
+Game o-- AbstractProp
+
+'================ 关键依赖关系 ================
+EliteEnemy ..> ShootStrategy : uses
+BossEnemy ..> ShootStrategy : uses
+HeroAircraft ..> ShootStrategy : optional\n(for power-up)
+ShootStrategy ..> BaseBullet : «create»
+
+Game ..> EnemyFactory : create enemies
+Game ..> PropFactory  : create props
+
+Game ..> Subject : register enemies\n& enemy bullets
+Subject ..> Subscriber : notify()
+
+AbstractProp ..> HeroAircraft : apply(hero)
+BloodProp ..> HeroAircraft : +increaseHp()
+FireProp ..> HeroAircraft : +switchShootStrategy() / +powerUp()
+BombProp ..> Game : optional assist\n(clear screen logic)
+
+HeroController ..> HeroAircraft
+HeroController ..> Game
+ImageManager ..> AbstractFlyingObject
+@enduml
